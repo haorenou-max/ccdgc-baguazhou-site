@@ -83,6 +83,25 @@ const pairStories=[
 [1,27,'今天没按计划来，也没关系','来参加比赛前，我把流程想得可顺了。中间偏偏卡了一下，我低头看它，它也在等我给下一句口令。','我俩比赛时出了点小状况，好在它还肯抬头看我。那一秒我就不着急了。','今天比赛有个地方没配合好，回家练习清单又多了一条，第一条先写我自己别着急。'],
 [10,19,'一杯咖啡的工夫，我被它哄好了','等日落的时候，我捧着咖啡看它东闻西闻。直到杯子凉了才发现，好一会儿没看手机了。','傍晚给自己留了一杯咖啡的时间。它在我脚边，我在看落日，脑子里那些琐事终于安静了一会。','本来惦记着日落咖啡，最后最喜欢的是它挨着我的那几分钟。'],
 [24,29,'三秒钟的专注，它全程盯着我的口袋','练坐卧立时，我说完口令开始数秒，它盯着我的口袋。数到三了，它还盯着那儿呢。','练坐卧立的时候，我一摸外套口袋，它立马坐得笔直。','平时坐卧立练得最认真的时候，往往也是它觉得我兜里藏了好东西的时候。']]
+const requiredTopics=['CCDGC','CCDGC中国伴侣犬分级赛','0基础大众宠物赛事']
+const lastPair=[]
+function pickTopics(ids){
+ const general=['狗狗','萌宠','狗狗的日常','养狗日常','萌宠日常','汪星人','铲屎官的日常','毛孩子']
+ const scene=['南京遛狗','南京周末去哪儿','带狗狗出去玩','宠物友好','遛狗日常']
+ if(ids.some(i=>[1,2,3,4,5,20,21,22,23,24,25,26].includes(i)))scene.push('狗狗运动会','狗狗训练','人宠互动')
+ if(ids.some(i=>[9,12,31].includes(i)))scene.push('宠物摄影','狗狗拍照')
+ if(ids.some(i=>[16,29,31].includes(i)))scene.push('搞笑萌宠','小狗的迷惑行为')
+ if(ids.some(i=>[18,19].includes(i)))scene.push('治愈系','养狗的快乐')
+ const pick=a=>a[Math.floor(Math.random()*a.length)]
+ const a=pick(general),b=pick(scene.filter(x=>a+x!==lastPair[platform]))
+ lastPair[platform]=a+b
+ const tags=[...requiredTopics,a,b]
+ for(let i=tags.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[tags[i],tags[j]]=[tags[j],tags[i]]
+ }
+ return tags.map(x=>'#'+x).join(' ')
+}
 function draft(ids,t,v){
  const social=ids.includes(16)&&ids.includes(17)
  const novice=ids.includes(1)&&ids.includes(20)
@@ -116,11 +135,11 @@ function draft(ids,t,v){
   if(t===0||t===1)title=head
   lines[lo]=story[3+(v+t)%3];lines.splice(hi,1)
  }
- const tags=[...new Set(['CCDGC中国伴侣犬分级赛','南京遛狗','陌上花渡',...ids.map(k=>data[k][1])])].slice(0,9)
+ const topics=pickTopics(ids)
  if(ids.length>4){for(let j=lines.length-1;j>0;j-=2)lines.splice(j-1,2,lines[j-1]+lines[j])}
  if(platform===0){
   const icon=icons[lead],accent=['🐾','😂','🐶','📷','🧡'][t]
-  return [title+' '+icon,...lines,voices[t][2+Math.floor(v/3)]+(icon===accent?'':' '+accent),tags.map(x=>'#'+x).join(' ')].join('\n\n')
+  return [title+' '+icon,...lines,voices[t][2+Math.floor(v/3)]+(icon===accent?'':' '+accent),topics].join('\n\n')
  }
  const parts=ids.map((k,j)=>short[k][1+(v+t+j*(1+Math.floor(v/3)))%3])
  if(social)parts[ids.indexOf(17)]=['刚来时躲在我身边，熟了以后到处交朋友','我家这位刚见面慢热，玩熟了特别热情','它在陌生狗面前害羞，碰见熟狗尾巴就摇个不停'][(v+t)%3]
@@ -138,7 +157,7 @@ function draft(ids,t,v){
  ]
  const lo=Math.min(...story.slice(0,2).map(x=>ids.indexOf(x))),hi=Math.max(...story.slice(0,2).map(x=>ids.indexOf(x)))
  parts[lo]=pairs[pairStories.indexOf(story)][(v+t)%3];parts.splice(hi,1)
- if(platform===1)return [parts.join('！\n')+'！',['我俩的周末，留个纪念。','这段我能笑一路。','你家也这样吗？','镜头里全是它。','我想记住这一刻。'][t],'\n'+tags.slice(0,5).map(x=>'#'+x).join(' ')].join('\n')
+ if(platform===1)return [parts.join('！\n')+'！',['我俩的周末，留个纪念。','这段我能笑一路。','你家也这样吗？','镜头里全是它。','我想记住这一刻。'][t],'\n'+topics].join('\n')
  }
  if(snack>=0&&ids.includes(6))parts[snack]=['到了零食摊它就不肯走了','一闻到零食的香味，它就慢下来了','它对零食摊比对玩具摊感兴趣'][(v+t)%3]
  const end=['','我俩到底谁遛谁呀？','今天还有谁在八卦洲？','这段我要存起来。','这样的日子想多过几次。'][t]
@@ -147,10 +166,9 @@ function draft(ids,t,v){
   const k=(Math.floor(v/3)+t)%ids.length
   const hook=social&&ids[k]===17?parts[k]+'。':short[ids[k]][0]+([4,6,12,15,20,21,22,23,24].includes(ids[k])?'？':'！')
   const extra=['','回家看看谁先没电。','你家那位也这样吗？','这条舍不得剪。','想把这一刻放慢一点。'][t]
-  const hashtags=['CCDGC中国伴侣犬分级赛','南京遛狗',...ids.map(i=>data[i][1])].slice(0,5)
-  return [hook,sentences(parts.filter((_,j)=>j!==k)),extra].filter(Boolean).join('\n')+'\n\n'+hashtags.map(x=>'#'+x).join(' ')
+  return [hook,sentences(parts.filter((_,j)=>j!==k)),extra].filter(Boolean).join('\n')+'\n\n'+topics
  }
- return [sentences(parts),end,'#CCDGC中国伴侣犬分级赛 #陌上花渡'].filter(Boolean).join('\n')
+ return [sentences(parts),end,topics].filter(Boolean).join('\n')
 }
 let pet='',moment=''
 function personal(text){
